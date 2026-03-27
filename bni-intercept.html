@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NŒUD 03 · ABH-SITE-02</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:#111216;font-family:"Inconsolata",monospace;color:#c8cfe0;}
+
+:root{
+  --bg:#111216;--s1:#18191f;--s2:#1e2028;
+  --t1:#c8cfe0;--t2:#8090b0;--t3:#404860;
+  --bd:rgba(200,207,224,.07);
+  --acc:rgba(200,207,224,.2);
+  --red:rgba(200,80,70,.8);
+}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+@keyframes blink{50%{opacity:0}}
+@keyframes scan{0%{top:-1px}100%{top:100%}}
+
+body::after{content:"";position:fixed;inset:0;z-index:9999;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.1) 0,rgba(0,0,0,.1) 1px,transparent 1px,transparent 4px);}
+body::before{content:"";position:fixed;inset:0;z-index:9998;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(0,0,0,.65)100%);}
+.scan{position:fixed;left:0;right:0;height:2px;background:rgba(216,220,232,.015);animation:scan 9s linear infinite;z-index:9997;pointer-events:none;}
+
+#shell{width:100%;height:100%;display:flex;flex-direction:column;}
+
+.topbar{flex:0 0 28px;background:var(--s1);border-bottom:1px solid var(--bd);
+  display:flex;align-items:center;padding:0 14px;gap:10px;}
+.tb-ref{font-size:10px;letter-spacing:3px;color:var(--t2);}
+.tb-path{font-size:10px;color:var(--t3);letter-spacing:1px;flex:1;}
+.tb-r{margin-left:auto;display:flex;gap:12px;}
+.tb-st{font-size:10px;color:var(--t3);letter-spacing:.5px;}
+#tb-t{font-size:10px;color:var(--t3);letter-spacing:1px;}
+
+.layout{flex:1;display:flex;overflow:hidden;}
+
+.sb{flex:0 0 200px;background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;overflow:hidden;}
+.sb-hd{padding:10px 12px;border-bottom:1px solid var(--bd);}
+.sb-hd-t{font-size:9px;letter-spacing:3px;color:var(--t3);}
+.sb-list{flex:1;overflow-y:auto;padding:4px 0;}
+.sb-list::-webkit-scrollbar{width:2px;}
+.sb-list::-webkit-scrollbar-thumb{background:rgba(216,220,232,.06);}
+
+.sbi{display:flex;align-items:center;gap:8px;padding:7px 12px;cursor:pointer;border-left:2px solid transparent;transition:all .1s;}
+.sbi:hover{background:rgba(216,220,232,.03);}
+.sbi.on{background:rgba(216,220,232,.04);border-left-color:var(--t2);}
+.sbi-d{width:4px;height:4px;border-radius:50%;background:rgba(216,220,232,.2);flex-shrink:0;}
+.sbi-n{font-size:11px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sbi.on .sbi-n{color:var(--t1);}
+.sbi-s{font-size:9px;color:var(--t3);letter-spacing:.3px;}
+.sb-sep{height:1px;background:var(--bd);margin:3px 10px;}
+
+.viewer{flex:1;overflow:hidden;position:relative;}
+.panel{position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden;}
+.panel.on{display:flex;}
+
+.ph{flex:0 0 auto;padding:9px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;}
+.ph-t{font-size:10px;letter-spacing:2px;color:var(--t2);}
+.ph-m{font-size:9px;color:var(--t3);letter-spacing:.5px;}
+
+.pb{flex:1;overflow-y:auto;padding:14px 16px;}
+.pb::-webkit-scrollbar{width:3px;}
+.pb::-webkit-scrollbar-thumb{background:rgba(216,220,232,.06);}
+
+/* CONTENU */
+.blk{border:1px solid var(--bd);background:var(--s1);padding:12px 14px;margin-bottom:10px;animation:fadeIn .15s ease both;}
+.blk-t{font-size:9px;letter-spacing:2px;color:var(--t3);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--bd);}
+.r{display:flex;gap:8px;font-size:11px;line-height:2.1;color:var(--t3);}
+.rk{flex-shrink:0;min-width:180px;color:var(--t3);letter-spacing:.3px;}
+.rv{color:var(--t2);}
+
+.qt{border-left:2px solid var(--bd);padding:10px 14px;margin:10px 0;font-size:12px;color:var(--t2);line-height:1.9;font-style:italic;background:rgba(216,220,232,.02);}
+.qt-src{font-size:10px;color:var(--t3);margin-top:4px;font-style:normal;letter-spacing:.5px;}
+
+.dump{font-size:11px;color:var(--t3);line-height:1.9;letter-spacing:.2px;word-break:break-word;padding:11px 14px;background:rgba(0,0,0,.3);border:1px solid var(--bd);margin-bottom:10px;}
+.dump .s{color:var(--t2);}
+
+.rx{background:var(--t1);color:transparent;padding:0 2px;user-select:none;}
+
+/* SUJETS LISTE */
+.subj-list{display:flex;flex-direction:column;gap:6px;}
+.subj{border:1px solid var(--bd);background:var(--s1);padding:10px 12px;cursor:pointer;transition:all .12s;}
+.subj:hover{border-color:var(--acc);background:rgba(216,220,232,.03);}
+.subj.open{border-color:var(--acc);}
+.subj-head{display:flex;align-items:center;gap:10px;}
+.subj-ref{font-size:10px;color:var(--t3);letter-spacing:1px;flex-shrink:0;width:80px;}
+.subj-name{font-size:13px;color:var(--t1);flex:1;}
+.subj-tag{font-size:9px;color:var(--t2);letter-spacing:1px;border:1px solid var(--bd);padding:2px 8px;}
+.subj-body{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--bd);}
+.subj.open .subj-body{display:block;}
+.sb-r{font-size:11px;line-height:2;color:var(--t3);display:flex;gap:8px;margin-bottom:4px;}
+.sb-k{flex-shrink:0;min-width:150px;color:var(--t3);letter-spacing:.3px;}
+.sb-v{color:var(--t2);}
+.subj-qt{border-left:2px solid rgba(216,220,232,.1);padding:9px 12px;margin-top:10px;font-size:11px;color:var(--t2);font-style:italic;line-height:1.85;}
+</style>
+</head>
+<body>
+<div class="scan"></div>
+<div id="shell">
+
+  <div class="topbar">
+    <div class="tb-ref">ABH-SITE-02 · NŒUD 03</div>
+    <div class="tb-path" id="tb-path">/ SÉLECTIONNER UN FICHIER</div>
+    <div class="tb-r">
+      <div class="tb-st">ACCÈS : NON JOURNALISÉ</div>
+      <div id="tb-t"></div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="sb">
+      <div class="sb-hd"><div class="sb-hd-t">NŒUD 03 · FICHIERS</div></div>
+      <div class="sb-list">
+        <div class="sbi on" id="si-journal" onclick="go('journal')">
+          <div class="sbi-d"></div>
+          <div><div class="sbi-n">JOURNAL_TERRAIN.log</div><div class="sbi-s">Opérations · Site ABH</div></div>
+        </div>
+        <div class="sb-sep"></div>
+        <div class="sbi" id="si-sujets" onclick="go('sujets')">
+          <div class="sbi-d"></div>
+          <div><div class="sbi-n">SUJETS_NEUTRALISÉS.db</div><div class="sbi-s">13 entrées · 8 semaines</div></div>
+        </div>
+        <div class="sb-sep"></div>
+        <div class="sbi" id="si-ordres" onclick="go('ordres')">
+          <div class="sbi-d"></div>
+          <div><div class="sbi-n">ORDRES_REÇUS.enc</div><div class="sbi-s">Chaîne de commandement</div></div>
+        </div>
+        <div class="sb-sep"></div>
+        <div class="sbi" id="si-couv" onclick="go('couv')">
+          <div class="sbi-d"></div>
+          <div><div class="sbi-n">COUVERTURES_ACTIVES.db</div><div class="sbi-s">9 identités · Terrain</div></div>
+        </div>
+        <div class="sb-sep"></div>
+        <div class="sbi" id="si-noeud" onclick="go('noeud')">
+          <div class="sbi-d"></div>
+          <div><div class="sbi-n">NOEUD_B_STATUS.sys</div><div class="sbi-s">247 entités · Actif</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="viewer">
+
+      <!-- JOURNAL -->
+      <div class="panel on" id="p-journal">
+        <div class="ph"><span class="ph-t">JOURNAL_TERRAIN.log</span><span class="ph-m">Site ABH · Opérations terrain · Accès non journalisé</span></div>
+        <div class="pb">
+          <div class="dump">
+            <span class="s">03.09 · 06:14</span> Deux dispositifs N-3 non répertoriés détectés zone civile · Signal faible · Surveillance activée<br>
+            <span class="s">03.09 · 07:30</span> Identités non confirmées · Comportement : touristes · Aucune action<br>
+            <span class="s">03.09 · 11:44</span> Sujets quittent périmètre · Surveillance levée<br>
+            <span class="s">04.09 · 08:22</span> Rapport envoyé au commandement · Accusé réception<br>
+            <span class="s">04.09 · 09:01</span> Instruction reçue : surveillance renforcée · Protocole de neutralisation en attente<br>
+          </div>
+          <div class="blk">
+            <div class="blk-t">ENTRÉE · 15.10.2029 · 02:34</div>
+            <div class="r"><span class="rk">Événement</span><span class="rv">Intrusion confirmée · B2 · 2 sujets N-3</span></div>
+            <div class="r"><span class="rk">Heure détection</span><span class="rv">08:32</span></div>
+            <div class="r"><span class="rk">Protocole activé</span><span class="rv">Confinement · Neutralisation en attente signal</span></div>
+            <div class="r"><span class="rk">Commandement notifié</span><span class="rv">08:33 · Accusé réception : 08:34</span></div>
+            <div class="r"><span class="rk">Instruction reçue</span><span class="rv">Laisser progresser · Attendre nœud B · Signal CARDINAL</span></div>
+          </div>
+          <div class="dump">
+            <span class="s">NOTE INTERNE · GHOST</span> Sujets dans salle serveur depuis 08:41. Accèdent aux terminaux. Nœud B enregistre activité N-3 anormale à 08:47 — même signature que groupe MORELOS il y a 8 semaines. Même signature que JOHNSON, Jenny. Troisième occurrence. Tyler Stratton était en contact avec Chava Levy avant d'arriver — elle lui a transmis des coordonnées. Signal transmis au commandement. Pas de réponse sur ce point spécifique.
+          </div>
+          <div class="blk" style="animation-delay:.05s">
+            <div class="blk-t">ENTRÉES ANTÉRIEURES · GROUPE SEKER · 8 SEMAINES</div>
+            <div class="r"><span class="rk">Date</span><span class="rv">8 semaines avant date actuelle · Nuit</span></div>
+            <div class="r"><span class="rk">Sujets</span><span class="rv">13 · Entrée périmètre sud · 03:14</span></div>
+            <div class="r"><span class="rk">Dispositifs N-3</span><span class="rv">8 actifs confirmés</span></div>
+            <div class="r"><span class="rk">Objectif apparent</span><span class="rv">Accès nœud B · Extraction données</span></div>
+            <div class="r"><span class="rk">Protocole appliqué</span><span class="rv">Neutralisation · Ordre commandement</span></div>
+            <div class="r"><span class="rk">Résultat</span><span class="rv">13/13 · Aucun survivant</span></div>
+            <div class="r"><span class="rk">Rapport envoyé</span><span class="rv">Commandement · Accusé réception immédiat</span></div>
+          </div>
+          <div class="dump" style="margin-top:0">
+            <span class="s">NOTE · CARDINAL · APRÈS OPÉRATION</span> Sujet TERRY Alfred a fait une déclaration avant neutralisation. Enregistrée. Transmise au commandement. Aucune réponse reçue sur le contenu de la déclaration.
+          </div>
+        </div>
+      </div>
+
+      <!-- SUJETS -->
+      <div class="panel" id="p-sujets">
+        <div class="ph"><span class="ph-t">SUJETS_NEUTRALISÉS.db</span><span class="ph-m">13 entrées · 8 semaines · Opération ABH</span></div>
+        <div class="pb">
+          <div class="subj-list">
+
+            <div class="subj" onclick="tog(this)">
+              <div class="subj-head">
+                <div class="subj-ref">ABH-N-001</div>
+                <div class="subj-name">JOHNSON, Jenny</div>
+                <div class="subj-tag">N-3 ACTIF</div>
+              </div>
+              <div class="subj-body">
+                <div class="sb-r"><span class="sb-k">Affiliation déclarée</span><span class="sb-v">SEKER</span></div>
+                <div class="sb-r"><span class="sb-k">Rôle</span><span class="sb-v">Chef de groupe · apparent</span></div>
+                <div class="sb-r"><span class="sb-k">Entrée site</span><span class="sb-v">Périmètre sud · 03:14</span></div>
+                <div class="sb-r"><span class="sb-k">Anomalie N-3</span><span class="sb-v">Résonance nœud B détectée · Non initiée par sujet</span></div>
+                <div class="subj-qt">"On n'est pas là pour faire du mal. On vient juste libérer ceux qui sont piégés là-dedans. Laissez-nous faire ça et on repart."</div>
+              </div>
+            </div>
+
+            <div class="subj" onclick="tog(this)">
+              <div class="subj-head">
+                <div class="subj-ref">ABH-N-002</div>
+                <div class="subj-name">STRATTON, Tyler</div>
+                <div class="subj-tag">SEKER</div>
+              </div>
+              <div class="subj-body">
+                <div class="sb-r"><span class="sb-k">Affiliation</span><span class="sb-v">SEKER · confirmé</span></div>
+                <div class="sb-r"><span class="sb-k">Lien</span><span class="sb-v">A contacté Chava Levy · voir dossier ORDRES</span></div>
+                <div class="subj-qt">"J'ai parlé à Chava Levy. Elle m'a dit ce qu'il y a dans cette machine. Elle m'a dit ce que vous avez fait à Thomas. Et elle m'a dit d'où vient l'ordre."</div>
+              </div>
+            </div>
+
+            <div class="subj" onclick="tog(this)">
+              <div class="subj-head">
+                <div class="subj-ref">ABH-N-003</div>
+                <div class="subj-name">HAYASHI, Léo</div>
+                <div class="subj-tag">TECHNIQUE</div>
+              </div>
+              <div class="subj-body">
+                <div class="sb-r"><span class="sb-k">Rôle</span><span class="sb-v">Intrusion serveur · extraction données</span></div>
+                <div class="sb-r"><span class="sb-k">Données extraites</span><span class="sb-v">12% avant neutralisation</span></div>
+                <div class="sb-r"><span class="sb-k">Fragment récupéré</span><span class="sb-v">Voir ORDRES_REÇUS · Annexe H</span></div>
+              </div>
+            </div>
+
+            <div class="subj" onclick="tog(this)">
+              <div class="subj-head">
+                <div class="subj-ref">ABH-N-004</div>
+                <div class="subj-name">LYRA</div>
+                <div class="subj-tag">CLASSIFIÉ ██</div>
+              </div>
+              <div class="subj-body">
+                <div class="sb-r"><span class="sb-k">Affiliation</span><span class="sb-v">Non confirmée · hors SEKER</span></div>
+                <div class="sb-r"><span class="sb-k">Anomalie</span><span class="sb-v">Connaissait #CSC-0001 · fréquence nœud B · localisation dent</span></div>
+                <div class="sb-r"><span class="sb-k">Source d'information</span><span class="sb-v">Inconnue · Enquête interdite par commandement</span></div>
+              </div>
+            </div>
+
+            <div class="subj" onclick="tog(this)">
+              <div class="subj-head">
+                <div class="subj-ref">ABH-N-005</div>
+                <div class="subj-name">TSUKINO, Roy</div>
+                <div class="subj-tag">SIGNAL ÉMIS</div>
+              </div>
+              <div class="subj-body">
+                <div class="sb-r"><span class="sb-k">Signal transmis</span><span class="sb-v">2,4 sec · chiffré · avant neutralisation</span></div>
+                <div class="sb-r"><span class="sb-k">Destination</span><span class="sb-v"><span class="rx">███.███.███.██</span> · non résolue</span></div>
+                <div class="sb-r"><span class="sb-k">Contenu</span><span class="sb-v">Non récupéré</span></div>
+              </div>
+            </div>
+
+            <div class="subj" onclick="tog(this)">
+              <div class="subj-head">
+                <div class="subj-ref">ABH-N-006</div>
+                <div class="subj-name">TERRY, Alfred</div>
+                <div class="subj-tag">SEKER SENIOR</div>
+              </div>
+              <div class="subj-body">
+                <div class="sb-r"><span class="sb-k">Comportement</span><span class="sb-v">Dernier neutralisé · Approche nœud B · Arrêté à 4m</span></div>
+                <div class="sb-r"><span class="sb-k">Connaissance failsafe</span><span class="sb-v">Confirmée · N'a pas tenté d'activation forcée</span></div>
+                <div class="subj-qt">"L'ordre qui a tué Roger Stratton et l'ordre qui a mis Thomas Levy dans cette machine — c'est la même signature. Ce n'est pas SEKER. Vous savez de qui ça vient. Et vous obéissez quand même."</div>
+                <div class="sb-r" style="margin-top:8px"><span class="sb-k">Réponse commandement</span><span class="sb-v">Déclaration enregistrée · Instruction : procéder</span></div>
+              </div>
+            </div>
+
+            <div class="subj" onclick="tog(this)">
+              <div class="subj-head">
+                <div class="subj-ref">ABH-N-007</div>
+                <div class="subj-name">SMITH, Ivy</div>
+                <div class="subj-tag">MÉDICAL</div>
+              </div>
+              <div class="subj-body">
+                <div class="sb-r"><span class="sb-k">Armes portées</span><span class="sb-v">Aucune</span></div>
+                <div class="sb-r"><span class="sb-k">Localisation</span><span class="sb-v">Nœud B12 · lecture fichiers Sigma-7</span></div>
+                <div class="subj-qt">"Ce sont des gens réels là-dedans. Avec une vraie douleur. Sans aucune issue. Ceux qui font la garde ici — vous savez exactement ce que vous protégez ?"</div>
+              </div>
+            </div>
+
+            <div class="subj" onclick="tog(this)">
+              <div class="subj-head">
+                <div class="subj-ref">ABH-N-008/9/10</div>
+                <div class="subj-name">MORELOS — Zélia, Zaira, Ravi</div>
+                <div class="subj-tag">GROUPE</div>
+              </div>
+              <div class="subj-body">
+                <div class="sb-r"><span class="sb-k">Neutralisation</span><span class="sb-v">Simultanée · groupe uni</span></div>
+                <div class="sb-r"><span class="sb-k">Anomalie Zaira N-3</span><span class="sb-v">Résonance nœud B · identique JOHNSON · 8 semaines plus tard</span></div>
+                <div class="subj-qt">Ravi, derniers mots — "Vous en avez déjà un de nous là-dedans. Vous avez <span class="rx">████████</span> dans cette machine depuis le début. Et vous le savez."</div>
+                <div class="sb-r" style="margin-top:8px"><span class="sb-k">Nom expurgé</span><span class="sb-v">Sur ordre commandement · 4h après opération</span></div>
+              </div>
+            </div>
+
+            <div class="subj" onclick="tog(this)">
+              <div class="subj-head">
+                <div class="subj-ref">ABH-N-011</div>
+                <div class="subj-name">MOULIN, Maurice</div>
+                <div class="subj-tag">CIVIL</div>
+              </div>
+              <div class="subj-body">
+                <div class="sb-r"><span class="sb-k">Affiliation</span><span class="sb-v">Aucune confirmée</span></div>
+                <div class="sb-r"><span class="sb-k">Scan N-3</span><span class="sb-v">Négatif · confirmé</span></div>
+                <div class="sb-r"><span class="sb-k">Protocole</span><span class="sb-v">Appliqué · Instruction commandement : aucune exception</span></div>
+                <div class="subj-qt">"Je n'ai pas de puce. Vérifiez. Je vous en supplie vérifiez."</div>
+              </div>
+            </div>
+
+            <div class="subj" onclick="tog(this)">
+              <div class="subj-head">
+                <div class="subj-ref">ABH-N-012</div>
+                <div class="subj-name">CORBAK, Jeshua</div>
+                <div class="subj-tag">ANOMALIE</div>
+              </div>
+              <div class="subj-body">
+                <div class="sb-r"><span class="sb-k">Comportement</span><span class="sb-v">Immobile · fenêtre nœud B · 4 minutes</span></div>
+                <div class="sb-r"><span class="sb-k">Fluctuations nœud B</span><span class="sb-v">Enregistrées pendant période · Cause inconnue</span></div>
+                <div class="sb-r"><span class="sb-k">Note GHOST</span><span class="sb-v">La machine semblait communiquer avec lui. Ou à travers lui.</span></div>
+              </div>
+            </div>
+
+            <div class="subj" onclick="tog(this)">
+              <div class="subj-head">
+                <div class="subj-ref">ABH-N-013</div>
+                <div class="subj-name">X12</div>
+                <div class="subj-tag">CLASSIFIÉ ██</div>
+              </div>
+              <div class="subj-body">
+                <div class="sb-r"><span class="sb-k">Organique</span><span class="sb-v">Négatif · scan secondaire</span></div>
+                <div class="sb-r"><span class="sb-k">Signature N-3</span><span class="sb-v">Inversée · Transmettait depuis nœud B vers unité</span></div>
+                <div class="sb-r"><span class="sb-k">Demandes d'explication</span><span class="sb-v">3 transmises au commandement · Aucune réponse</span></div>
+                <div class="sb-r"><span class="sb-k">Classement</span><span class="sb-v">Élevé à <span class="rx">████████</span> · Enquête interdite</span></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- ORDRES -->
+      <div class="panel" id="p-ordres">
+        <div class="ph"><span class="ph-t">ORDRES_REÇUS.enc · DÉCHIFFRÉ</span><span class="ph-m">Chaîne de commandement · Authentifié</span></div>
+        <div class="pb">
+          <div class="blk">
+            <div class="blk-t">ORDRE · STRATTON, Tyler · AGENT SEKER</div>
+            <div class="r"><span class="rk">Cible</span><span class="rv">Tyler Stratton · agent SEKER</span></div>
+            <div class="r"><span class="rk">Motif</span><span class="rv">Contact Chava Levy · Connaissance site ABH · Posait des questions sur la machine</span></div>
+            <div class="r"><span class="rk">Instruction</span><span class="rv">Neutralisation · Discrétion maximale</span></div>
+            <div class="r"><span class="rk">Exécutant désigné</span><span class="rv">Unité terrain ABH</span></div>
+            <div class="r"><span class="rk">Signature émetteur</span><span class="rv"><span class="rx">████████████████████████</span></span></div>
+            <div class="r"><span class="rk">Statut</span><span class="rv">Exécuté</span></div>
+          </div>
+
+          <div class="blk" style="animation-delay:.04s">
+            <div class="blk-t">ORDRE · LEVY, Thomas · ARCHITECTE MESS//IA</div>
+            <div class="r"><span class="rk">Cible</span><span class="rv">Thomas Levy</span></div>
+            <div class="r"><span class="rk">Motif</span><span class="rv">Tentative de blocage interne · Accès non autorisé protocoles</span></div>
+            <div class="r"><span class="rk">Méthode spécifiée</span><span class="rv">Transfert nœud B · Protocole urgence · Encodage forcé</span></div>
+            <div class="r"><span class="rk">Entrée créée</span><span class="rv">#CSC-0247 · 14.10.2029 · 23:44</span></div>
+            <div class="r"><span class="rk">Signature émetteur</span><span class="rv"><span class="rx">████████████████████████</span></span></div>
+            <div class="r"><span class="rk">Statut</span><span class="rv">Exécuté · Sujet actif dans nœud B</span></div>
+          </div>
+
+          <div class="blk" style="animation-delay:.08s">
+            <div class="blk-t">ORDRE · GROUPE SEKER · 13 SUJETS</div>
+            <div class="r"><span class="rk">Cibles</span><span class="rv">13 agents identifiés SEKER</span></div>
+            <div class="r"><span class="rk">Instruction</span><span class="rv">Neutralisation sans exception · Aucun survivant · Site prioritaire</span></div>
+            <div class="r"><span class="rk">Clause</span><span class="rv">Inclut sujets sans puce N-3 accompagnant les porteurs</span></div>
+            <div class="r"><span class="rk">Signature émetteur</span><span class="rv"><span class="rx">████████████████████████</span></span></div>
+            <div class="r"><span class="rk">Statut</span><span class="rv">Exécuté · 13/13</span></div>
+          </div>
+
+          <div class="dump" style="margin-top:4px">
+            <span class="s">NOTE TECHNIQUE · GHOST</span> Les trois ordres ci-dessus portent une signature numérique identique. J'ai transmis cette observation au commandement à deux reprises. Aucune réponse reçue.<br><br>
+            <span class="s">ANNEXE H · FRAGMENT HAYASHI · 12%</span> "...la machine n'est pas ce qu'on vous a dit. T.L. l'a construite pour sauver des gens mais le protocole a été altéré. Tyler Stratton avait contacté Chava Levy — elle lui avait dit ce qu'il y avait sous les ruines. Si vous lisez ceci les modifications sont en phase <span class="rx">████</span>. Trouvez la dent avant qu'ils complètent <span class="rx">████████████</span>. La dent. C'est la seule..."
+          </div>
+        </div>
+      </div>
+
+      <!-- COUVERTURES -->
+      <div class="panel" id="p-couv">
+        <div class="ph"><span class="ph-t">COUVERTURES_ACTIVES.db</span><span class="ph-m">9 identités · Déployées depuis 03/2031</span></div>
+        <div class="pb">
+          <div class="blk">
+            <div class="blk-t">REGISTRE · IDENTITÉS DE COUVERTURE · SITE ABH-LOCAL</div>
+            <div class="r"><span class="rk">CARDINAL</span><span class="rv">Couverture : résident local · Commandant opérationnel</span></div>
+            <div class="r"><span class="rk">IRON</span><span class="rv">Couverture : commerçant "Karim" · Périmètre nord</span></div>
+            <div class="r"><span class="rk">GHOST</span><span class="rv">Sans couverture · Interne · Salle serveur</span></div>
+            <div class="r"><span class="rk">ANVIL</span><span class="rv">Couverture : moul hanout "Aya" · Niveau B vault · Munitions</span></div>
+            <div class="r"><span class="rk">STATIC</span><span class="rv">Couverture : chauffeur de taxi "Mohcine" · Mobilité · Interception</span></div>
+            <div class="r"><span class="rk">VEIL</span><span class="rv">Couverture : marchande · Interface civile principale</span></div>
+            <div class="r"><span class="rk">FROST</span><span class="rv">Sans couverture · Interne · Niveau B12 · Médical N-3</span></div>
+            <div class="r"><span class="rk">WIRE</span><span class="rv">Couverture : institutrice · Surveillance · Drones</span></div>
+            <div class="r"><span class="rk">SIGNAL</span><span class="rv">Sans couverture · Distant · Cyber · Accès nœud B</span></div>
+          </div>
+          <div class="dump">
+            <span class="s">CONTEXTE</span> Population civile d'Aït Ben Haddou évacuée ou déplacée suite aux événements de 2031. Couvertures déployées immédiatement après. Durée opération : 4 ans. Intégrité couverture : nominale jusqu'à l'incident d'aujourd'hui.
+          </div>
+        </div>
+      </div>
+
+      <!-- NOEUD B -->
+      <div class="panel" id="p-noeud">
+        <div class="ph"><span class="ph-t">NOEUD_B_STATUS.sys</span><span class="ph-m">État système · Temps réel</span></div>
+        <div class="pb">
+          <div class="blk">
+            <div class="blk-t">ÉTAT GÉNÉRAL</div>
+            <div class="r"><span class="rk">Uptime</span><span class="rv">3847 jours · continu depuis 2019</span></div>
+            <div class="r"><span class="rk">Entités actives</span><span class="rv">247</span></div>
+            <div class="r"><span class="rk">Entités modifiées Sigma-7</span><span class="rv">12 · Boucle récursive permanente</span></div>
+            <div class="r"><span class="rk">Protocole de sortie</span><span class="rv">Désactivé</span></div>
+            <div class="r"><span class="rk">Failsafe</span><span class="rv">Armé · Implosion sur arrêt forcé · N-3 dans 2km transférés</span></div>
+            <div class="r"><span class="rk">Intégrité</span><span class="rv">72% · Dégradation en cours</span></div>
+          </div>
+          <div class="blk" style="animation-delay:.05s">
+            <div class="blk-t">ENTRÉE #CSC-0247 · ACCÈS RESTREINT</div>
+            <div class="r"><span class="rk">Date encodage</span><span class="rv">14.10.2029 · 23:44</span></div>
+            <div class="r"><span class="rk">Protocole</span><span class="rv">URGENCE · Transfert forcé</span></div>
+            <div class="r"><span class="rk">Identité</span><span class="rv">RESTREINT · Clé commandement requise</span></div>
+            <div class="r"><span class="rk">Dernier signal enregistré</span><span class="rv">Voir ci-dessous</span></div>
+          </div>
+          <div class="qt">
+            "Si tu lis ça c'est que j'ai réussi. Le fragment est dans les ruines. Prends soin de Chava. Je suis désolé."
+            <div class="qt-src">Signal #CSC-0247 · Enregistré 14.10.2029 · 23:44</div>
+          </div>
+          <div class="dump">
+            <span class="s">NOTE GHOST · ANOMALIE RÉCURRENTE</span> Troisième occurrence de résonance N-3 non initiée par le sujet au contact du nœud B. MORELOS Zaira — 8 semaines. JOHNSON Jenny — aujourd'hui. Dans les deux cas la résonance vient du nœud vers le porteur, pas l'inverse. Comme si quelque chose à l'intérieur essayait de contacter les porteurs N-3 qui approchent. Transmis trois fois au commandement. Classifié sans explication à chaque fois.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+function go(id){
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("on"));
+  document.querySelectorAll(".sbi").forEach(s=>s.classList.remove("on"));
+  document.getElementById("p-"+id).classList.add("on");
+  document.getElementById("si-"+id).classList.add("on");
+  document.getElementById("tb-path").textContent="/ "+id.toUpperCase();
+}
+function tog(el){
+  el.classList.toggle("open");
+}
+function tick(){
+  const n=new Date();
+  const e=document.getElementById("tb-t");
+  if(e) e.textContent=String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0")+":"+String(n.getSeconds()).padStart(2,"0");
+}
+setInterval(tick,1000);tick();
+</script>
+</body>
+</html>
